@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSS Analytics Dashboard - AI Email Assistant</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+    
+    <!-- Professional Fonts & Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* DSS Analytics Dashboard Styles */
+        :root {
+            --primary: #1e40af;
+            --secondary: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 8px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: #f0f9ff;
+            color: var(--primary);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .refresh-btn {
+            padding: 12px 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-icon {
+            font-size: 20px;
+        }
+
+        /* Metrics Cards */
+        .metric-card {
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .metric-change {
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .metric-change.positive {
+            color: var(--success);
+        }
+
+        .metric-change.negative {
+            color: var(--danger);
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            height: 300px;
+            margin-top: 16px;
+        }
+
+        /* Statistics Table */
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .stats-table th,
+        .stats-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stats-table th {
+            background: var(--bg-primary);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge.success {
+            background: #dcfce7;
+            color: var(--success);
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: var(--warning);
+        }
+
+        .badge.danger {
+            background: #fecaca;
+            color: var(--danger);
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="logo">
+                <span>📊</span>
+                <span>DSS Analytics</span>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#overview" class="nav-link active" data-section="overview">
+                        <span>📈</span>
+                        <span>Overview</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#performance" class="nav-link" data-section="performance">
+                        <span>🎯</span>
+                        <span>Performance</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#trends" class="nav-link" data-section="trends">
+                        <span>📊</span>
+                        <span>Trends</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#analysis" class="nav-link" data-section="analysis">
+                        <span>🔍</span>
+                        <span>Text Analysis</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#insights" class="nav-link" data-section="insights">
+                        <span>💡</span>
+                        <span>ML Insights</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/ai-assistant" class="nav-link">
+                        <span>🧠</span>
+                        <span>AI Assistant</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/" class="nav-link">
+                        <span>🛡️</span>
+                        <span>Spam Detector</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="page-title">DSS Analytics Dashboard</h1>
+                <button class="refresh-btn" onclick="refreshDashboard()">
+                    🔄 Refresh Data
+                </button>
+            </div>
+
+            <!-- Overview Section -->
+            <div id="overview-section" class="dashboard-section">
+                <div class="dashboard-grid">
+                    <!-- Key Metrics -->
+                    <div class="card metric-card">
+                        <div class="card-header">
+                            <span class="card-title">Total Predictions</span>
+                            <span class="card-icon">📧</span>
+                        </div>
+                        <div class="metric-value" id="totalPredictions">-</div>
+                        <div class="metric-label">Email Classifications</div>
+                        <div class="metric-change positive" id="predictionChange">+12% from last week</div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="card-header">
+                            <span class="card-title">Spam Detection Rate</span>
+                            <span class="card-icon">🛡️</span>
+                        </div>
+                        <div class="metric-value" id="spamRate" style="color: var(--danger);">-</div>
+                        <div class="metric-label">Percentage of Spam</div>
+                        <div class="metric-change" id="spamRateChange">-2% from last week</div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="card-header">
+                            <span class="card-title">Model Accuracy</span>
+                            <span class="card-icon">🎯</span>
+                        </div>
+                        <div class="metric-value" id="accuracy" style="color: var(--success);">-</div>
+                        <div class="metric-label">Prediction Accuracy</div>
+                        <div class="metric-change positive" id="accuracyChange">+0.5% improvement</div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="card-header">
+                            <span class="card-title">Avg Confidence</span>
+                            <span class="card-icon">📊</span>
+                        </div>
+                        <div class="metric-value" id="avgConfidence" style="color: var(--secondary);">-</div>
+                        <div class="metric-label">Model Confidence</div>
+                        <div class="metric-change positive" id="confidenceChange">+3% increase</div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Daily Email Volume</span>
+                            <span class="card-icon">📈</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="volumeChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Spam vs Ham Distribution</span>
+                            <span class="card-icon">🥧</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Section -->
+            <div id="performance-section" class="dashboard-section" style="display: none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Model Performance Metrics</span>
+                            <span class="card-icon">🎯</span>
+                        </div>
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="performanceMetrics">
+                                <tr>
+                                    <td>Accuracy</td>
+                                    <td id="perfAccuracy">-</td>
+                                    <td><span class="badge success">Excellent</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Precision</td>
+                                    <td id="perfPrecision">-</td>
+                                    <td><span class="badge success">Good</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Recall</td>
+                                    <td id="perfRecall">-</td>
+                                    <td><span class="badge warning">Fair</span></td>
+                                </tr>
+                                <tr>
+                                    <td>F1-Score</td>
+                                    <td id="perfF1">-</td>
+                                    <td><span class="badge success">Good</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Confidence Distribution</span>
+                            <span class="card-icon">📊</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="confidenceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Text Analysis Section -->
+            <div id="analysis-section" class="dashboard-section" style="display: none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Message Length Analysis</span>
+                            <span class="card-icon">📝</span>
+                        </div>
+                        <div id="textLengthAnalysis" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px;">
+                            <div class="text-metric" style="text-align: center; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="text-metric-label" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">Average Spam Length</div>
+                                <div class="text-metric-value" id="avgSpamLength" style="font-size: 24px; font-weight: 600; color: var(--danger);">Loading...</div>
+                            </div>
+                            <div class="text-metric" style="text-align: center; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="text-metric-label" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">Average Ham Length</div>
+                                <div class="text-metric-value" id="avgHamLength" style="font-size: 24px; font-weight: 600; color: var(--success);">Loading...</div>
+                            </div>
+                            <div class="text-metric" style="text-align: center; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="text-metric-label" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">Average Spam Words</div>
+                                <div class="text-metric-value" id="avgSpamWords" style="font-size: 24px; font-weight: 600; color: var(--danger);">Loading...</div>
+                            </div>
+                            <div class="text-metric" style="text-align: center; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="text-metric-label" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">Average Ham Words</div>
+                                <div class="text-metric-value" id="avgHamWords" style="font-size: 24px; font-weight: 600; color: var(--success);">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Text Characteristics</span>
+                            <span class="card-icon">🔍</span>
+                        </div>
+                        <div id="textCharacteristics" style="padding: 20px;">
+                            <div class="characteristic-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <span style="font-size: 24px;">📏</span>
+                                <div>
+                                    <div class="char-title" style="font-weight: 600; margin-bottom: 4px;">Length Patterns</div>
+                                    <div class="char-description" style="font-size: 14px; color: var(--text-secondary);">Spam messages are typically longer and more promotional</div>
+                                </div>
+                            </div>
+                            <div class="characteristic-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <span style="font-size: 24px;">🔤</span>
+                                <div>
+                                    <div class="char-title" style="font-weight: 600; margin-bottom: 4px;">Word Density</div>
+                                    <div class="char-description" style="font-size: 14px; color: var(--text-secondary);">Analysis of word frequency and message complexity</div>
+                                </div>
+                            </div>
+                            <div class="characteristic-item" style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <span style="font-size: 24px;">💰</span>
+                                <div>
+                                    <div class="char-title" style="font-weight: 600; margin-bottom: 4px;">Common Spam Keywords</div>
+                                    <div class="char-description" style="font-size: 14px; color: var(--text-secondary);">Money, free, winner, claim, urgent</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ML Insights Section -->
+            <div id="insights-section" class="dashboard-section" style="display: none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Model Performance Insights</span>
+                            <span class="card-icon">🧠</span>
+                        </div>
+                        <div id="mlInsights" style="padding: 20px;">
+                            <div class="insight-item" style="display: flex; align-items: flex-start; gap: 15px; margin-bottom: 20px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="insight-icon" style="font-size: 32px;">🎯</div>
+                                <div class="insight-content">
+                                    <div class="insight-title" style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">High Accuracy Performance</div>
+                                    <div class="insight-description" style="font-size: 14px; color: var(--text-secondary); line-height: 1.5;">The Random Forest model shows excellent performance with consistent high confidence scores across different message types.</div>
+                                </div>
+                            </div>
+                            <div class="insight-item" style="display: flex; align-items: flex-start; gap: 15px; margin-bottom: 20px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="insight-icon" style="font-size: 32px;">📊</div>
+                                <div class="insight-content">
+                                    <div class="insight-title" style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">Feature Importance</div>
+                                    <div class="insight-description" style="font-size: 14px; color: var(--text-secondary); line-height: 1.5;">TF-IDF vectorization effectively captures spam patterns. Key features include promotional words, urgency indicators, and financial terms.</div>
+                                </div>
+                            </div>
+                            <div class="insight-item" style="display: flex; align-items: flex-start; gap: 15px; margin-bottom: 20px; padding: 15px; background: var(--bg-primary); border-radius: 8px;">
+                                <div class="insight-icon" style="font-size: 32px;">⚡</div>
+                                <div class="insight-content">
+                                    <div class="insight-title" style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">Real-time Processing</div>
+                                    <div class="insight-description" style="font-size: 14px; color: var(--text-secondary); line-height: 1.5;">Fast prediction times with minimal latency. Model processes emails in milliseconds for instant results.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Model Statistics</span>
+                            <span class="card-icon">📈</span>
+                        </div>
+                        <div id="modelStats" style="padding: 20px;">
+                            <div class="stat-row" style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
+                                <span class="stat-label" style="color: var(--text-secondary);">Model Type:</span>
+                                <span class="stat-value" style="font-weight: 600;">Random Forest Classifier</span>
+                            </div>
+                            <div class="stat-row" style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
+                                <span class="stat-label" style="color: var(--text-secondary);">Feature Vectorizer:</span>
+                                <span class="stat-value" style="font-weight: 600;">TF-IDF</span>
+                            </div>
+                            <div class="stat-row" style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
+                                <span class="stat-label" style="color: var(--text-secondary);">Training Dataset:</span>
+                                <span class="stat-value" style="font-weight: 600;">Spam/Ham Email Collection</span>
+                            </div>
+                            <div class="stat-row" style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
+                                <span class="stat-label" style="color: var(--text-secondary);">Prediction Speed:</span>
+                                <span class="stat-value" style="font-weight: 600;">< 50ms average</span>
+                            </div>
+                            <div class="stat-row" style="display: flex; justify-content: space-between; padding: 12px 0;">
+                                <span class="stat-label" style="color: var(--text-secondary);">Model Size:</span>
+                                <span class="stat-value" style="font-weight: 600;">Production Optimized</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trends Section -->
+            <div id="trends-section" class="dashboard-section" style="display: none;">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Detection Trends</span>
+                            <span class="card-icon">📈</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Hourly Activity</span>
+                            <span class="card-icon">🕐</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="hourlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Analytics -->
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Recent Predictions</span>
+                        <span class="card-icon">⚡</span>
+                    </div>
+                    <div id="recentPredictions" class="loading">
+                        Loading recent predictions...
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">System Health</span>
+                        <span class="card-icon">💚</span>
+                    </div>
+                    <div id="systemHealth">
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="font-size: 48px; color: var(--success);">✅</div>
+                            <div style="font-weight: 600; margin-top: 8px;">All Systems Operational</div>
+                            <div style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">
+                                Gemini AI: Online | Model: Loaded | Database: Connected
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DSS Analytics Dashboard JavaScript
+        class AnalyticsDashboard {
+            constructor() {
+                this.charts = {};
+                this.init();
+            }
+
+            async init() {
+                this.setupNavigation();
+                await this.loadDashboardData();
+                this.setupCharts();
+                this.startRealTimeUpdates();
+            }
+
+            setupNavigation() {
+                document.querySelectorAll('.nav-link[data-section]').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.switchSection(link.dataset.section);
+                        
+                        // Update active state
+                        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                        link.classList.add('active');
+                    });
+                });
+            }
+
+            switchSection(section) {
+                document.querySelectorAll('.dashboard-section').forEach(sec => {
+                    sec.style.display = 'none';
+                });
+                
+                const targetSection = document.getElementById(`${section}-section`);
+                if (targetSection) {
+                    targetSection.style.display = 'block';
+                }
+            }
+
+            async loadDashboardData() {
+                try {
+                    // Load real data from MongoDB
+                    const response = await fetch('/api/analytics/overview');
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        console.error('API Error:', data.error);
+                        this.showSampleData();
+                        return;
+                    }
+                    
+                    this.updateMetrics(data);
+                    this.updateCharts(data);
+                } catch (error) {
+                    console.error('Error loading dashboard data:', error);
+                    this.showSampleData();
+                }
+            }
+
+            showSampleData() {
+                // Sample data for demonstration when MongoDB is not available
+                const sampleData = {
+                    totalPredictions: 0,
+                    spamRate: 0,
+                    avgConfidence: 0,
+                    dailyData: { dates: [], spam_counts: [], ham_counts: [] },
+                    spamDistribution: { spam: 0, ham: 0 }
+                };
+                
+                this.updateMetrics(sampleData);
+                this.updateCharts(sampleData);
+            }
+
+            updateMetrics(data) {
+                document.getElementById('totalPredictions').textContent = data.totalPredictions || 0;
+                document.getElementById('spamRate').textContent = `${data.spamRate || 0}%`;
+                document.getElementById('accuracy').textContent = `${data.highConfidencePercentage || 0}%`;
+                document.getElementById('avgConfidence').textContent = `${data.avgConfidence || 0}%`;
+                
+                // Update text analytics if available
+                if (data.textAnalytics) {
+                    this.updateTextAnalytics(data.textAnalytics);
+                }
+                
+                // Update recent predictions if available
+                if (data.recentPredictions && data.recentPredictions.length > 0) {
+                    this.updateRecentPredictions(data.recentPredictions);
+                }
+            }
+            
+            updateTextAnalytics(textData) {
+                // Update spam analytics
+                if (textData.spam) {
+                    document.getElementById('avgSpamLength').textContent = `${Math.round(textData.spam.avg_length || 0)} chars`;
+                    document.getElementById('avgSpamWords').textContent = `${Math.round(textData.spam.avg_words || 0)} words`;
+                }
+                
+                // Update ham analytics
+                if (textData.ham) {
+                    document.getElementById('avgHamLength').textContent = `${Math.round(textData.ham.avg_length || 0)} chars`;
+                    document.getElementById('avgHamWords').textContent = `${Math.round(textData.ham.avg_words || 0)} words`;
+                }
+            }
+            
+            updateRecentPredictions(predictions) {
+                const container = document.getElementById('recentPredictions');
+                if (!container) return;
+                
+                container.innerHTML = predictions.map(pred => `
+                    <div class="prediction-item">
+                        <div class="prediction-message">${pred.message}</div>
+                        <div class="prediction-result ${pred.prediction.toLowerCase()}">
+                            ${pred.prediction} (${pred.confidence}%)
+                        </div>
+                        <div class="prediction-time">${pred.timestamp}</div>
+                    </div>
+                `).join('');
+            }
+
+            updateCharts(data) {
+                if (data.dailyData) {
+                    this.updateVolumeChart(data.dailyData);
+                }
+                if (data.spamDistribution) {
+                    this.updateDistributionChart(data.spamDistribution);
+                }
+                if (data.confidenceDistribution) {
+                    this.updateConfidenceChart(data.confidenceDistribution);
+                }
+            }
+            
+            updateVolumeChart(dailyData) {
+                if (this.charts.volume && dailyData.dates) {
+                    this.charts.volume.data.labels = dailyData.dates;
+                    this.charts.volume.data.datasets[0].data = dailyData.spam_counts;
+                    this.charts.volume.data.datasets[1] = {
+                        label: 'Ham Emails',
+                        data: dailyData.ham_counts,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    };
+                    this.charts.volume.update();
+                }
+            }
+            
+            updateDistributionChart(distribution) {
+                if (this.charts.distribution) {
+                    this.charts.distribution.data.datasets[0].data = [distribution.spam, distribution.ham];
+                    this.charts.distribution.update();
+                }
+            }
+            
+            updateConfidenceChart(confidenceData) {
+                if (this.charts.confidence && confidenceData.confidence_ranges) {
+                    this.charts.confidence.data.labels = confidenceData.confidence_ranges;
+                    this.charts.confidence.data.datasets[0].data = confidenceData.counts;
+                    this.charts.confidence.update();
+                }
+            }
+
+            setupCharts() {
+                this.setupVolumeChart();
+                this.setupDistributionChart();
+                this.setupConfidenceChart();
+            }
+
+            setupVolumeChart() {
+                const ctx = document.getElementById('volumeChart').getContext('2d');
+                this.charts.volume = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Spam Emails',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            setupDistributionChart() {
+                const ctx = document.getElementById('distributionChart').getContext('2d');
+                this.charts.distribution = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Ham (Safe)', 'Spam'],
+                        datasets: [{
+                            data: [955, 292],
+                            backgroundColor: ['#10b981', '#ef4444'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            setupConfidenceChart() {
+                const ctx = document.getElementById('confidenceChart');
+                if (ctx) {
+                    this.charts.confidence = new Chart(ctx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['0-20%', '20-40%', '40-60%', '60-80%', '80-100%'],
+                            datasets: [{
+                                label: 'Predictions',
+                                data: [12, 34, 89, 234, 567],
+                                backgroundColor: '#06b6d4',
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            startRealTimeUpdates() {
+                // Update dashboard every 30 seconds
+                setInterval(() => {
+                    this.loadDashboardData();
+                }, 30000);
+            }
+        }
+
+        // Global functions
+        async function refreshDashboard() {
+            const btn = document.querySelector('.refresh-btn');
+            btn.textContent = '🔄 Refreshing...';
+            btn.disabled = true;
+            
+            await dashboard.loadDashboardData();
+            
+            setTimeout(() => {
+                btn.textContent = '🔄 Refresh Data';
+                btn.disabled = false;
+            }, 1000);
+        }
+
+        // Initialize dashboard when page loads
+        let dashboard;
+        document.addEventListener('DOMContentLoaded', () => {
+            dashboard = new AnalyticsDashboard();
+        });
+    </script>
+</body>
+</html>

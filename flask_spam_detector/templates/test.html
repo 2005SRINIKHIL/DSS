@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Spam Detector - Test Results</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .test-item {
+            background: #f8f9fa;
+            margin: 20px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            border-left: 5px solid #ddd;
+        }
+
+        .test-item.correct {
+            border-left-color: #51cf66;
+        }
+
+        .test-item.incorrect {
+            border-left-color: #ff6b6b;
+        }
+
+        .test-header {
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+
+        .test-content {
+            padding: 20px;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-correct {
+            background: #51cf66;
+            color: white;
+        }
+
+        .badge-incorrect {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4facfe;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Test Results</h1>
+            <p>Model performance on sample messages</p>
+        </div>
+
+        <div class="content">
+            <a href="/" class="back-link">← Back to Main Page</a>
+
+            {% for test in results %}
+            <div class="test-item {{ 'correct' if test.correct else 'incorrect' }}">
+                <div class="test-header">
+                    <strong>Expected: {{ test.expected }}</strong>
+                    <strong>Predicted: {{ test.predicted }}</strong>
+                    <span class="result-badge {{ 'badge-correct' if test.correct else 'badge-incorrect' }}">
+                        {{ 'CORRECT' if test.correct else 'INCORRECT' }}
+                    </span>
+                    {% if test.confidence %}
+                    <span style="float: right;">Confidence: {{ test.confidence }}%</span>
+                    {% endif %}
+                </div>
+                <div class="test-content">
+                    <p>"{{ test.text }}"</p>
+                    {% if test.error %}
+                    <p style="color: #ff6b6b;"><strong>Error:</strong> {{ test.error }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
